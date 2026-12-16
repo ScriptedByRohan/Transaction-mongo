@@ -12,13 +12,14 @@ export const transferMoney = async (req, res) => {
         });
     }
 
-    //amount validation 
-    if (!Number.isSafeInteger(amount) || amount <= 0) { //safe integer checks wether a value is a whole number 
+    //amount validation should be 
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
         return res.status(400).json({
-            message: "Amount must be a positive whole number"
+            message: "Amount must be a positive number"
         });
     }
 
+    //this is ammount id validation this checks whether both account IDs have a valid objectID reprentation that mongoose can cast
     if (
         !mongoose.isValidObjectId(fromAccount) || //it is a mongoose method that checks whether a value can be used as a valid mongodb objectID
         !mongoose.isValidObjectId(toAccount)
@@ -28,6 +29,7 @@ export const transferMoney = async (req, res) => {
         });
     }
 
+    //starting a session, this create a mongodb session think of a session as a way to group database operations together so they can participate in one transaction
     const session = await mongoose.startSession();
 
     try {
@@ -40,11 +42,12 @@ export const transferMoney = async (req, res) => {
                     balance: { $gte: amount }
                 },
                 {
-                    $inc: { balance: -amount }
+                    $inc: { balance: -amount } //$inc is an operator which is used to atomically inc or dec a numeric field by a specifie amount inside a single document
                 },
-                { session }
+                { session } // this tells mongodb to execute this update as part of our current transaction, without it the operation would bot participate in this transaction 
             );
-
+            
+            //checking wether the deduction happened
             if (debit.modifiedCount !== 1) {
                 throw new Error(
                     "Sender account not found or insufficient balance"
