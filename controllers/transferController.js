@@ -46,12 +46,12 @@ export const transferMoney = async (req, res) => {
                 },
                 { session } // this tells mongodb to execute this update as part of our current transaction, without it the operation would bot participate in this transaction 
             );
-            
+
             //checking wether the deduction happened
             if (debit.modifiedCount !== 1) {
                 throw new Error(
                     "Sender account not found or insufficient balance"
-                );
+                ); //herer we used transaction callback failed so this is different from other 
             }
 
             // 2. Add money to receiver
